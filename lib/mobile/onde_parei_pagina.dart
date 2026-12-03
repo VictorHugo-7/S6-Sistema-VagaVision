@@ -114,24 +114,48 @@ class _OndePareiPaginaState extends State<OndePareiPagina> {
       titulo: 'Onde parei?',
       preenchido: true,
       icone: const Icon(Icons.pin_drop_rounded, size: 20, color: Colors.white),
-      child: ListView(
-        padding: const EdgeInsets.all(12),
+      // Column + Expanded (e não só o ListView) para o "Voltar" ficar fixo no rodapé,
+      // como nas telas de Alertas e Avisos, em vez de rolar com a lista.
+      child: Column(
         children: [
-          Text('Onde parei?', style: textoMono(20, cor: p.texto)),
-          const SizedBox(height: 4),
-          Text('Seus carros, a vaga de cada um e o histórico', style: textoMono(11, cor: p.textoSuave)),
-          const SizedBox(height: 12),
-          ListenableBuilder(
-            listenable: Listenable.merge([widget.carros, widget.estacionamentos, widget.meuCarro]),
-            builder: (context, _) => CorpoOndeParei(
-              carros: widget.carros,
-              estacionamentos: widget.estacionamentos,
-              fonte: textoMono,
-              onNovoCarro: _novoCarro,
-              onEditarCarro: _editarCarro,
-              onRemoverCarro: _removerCarro,
-              onMarcarVaga: _marcarVaga,
-              onDarBaixa: _darBaixa,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                Text('Onde parei?', style: textoMono(20, cor: p.texto)),
+                const SizedBox(height: 4),
+                Text('Seus carros, a vaga de cada um e o histórico', style: textoMono(11, cor: p.textoSuave)),
+                const SizedBox(height: 12),
+                ListenableBuilder(
+                  listenable: Listenable.merge([widget.carros, widget.estacionamentos, widget.meuCarro]),
+                  builder: (context, _) => CorpoOndeParei(
+                    carros: widget.carros,
+                    estacionamentos: widget.estacionamentos,
+                    fonte: textoMono,
+                    onNovoCarro: _novoCarro,
+                    onEditarCarro: _editarCarro,
+                    onRemoverCarro: _removerCarro,
+                    onMarcarVaga: _marcarVaga,
+                    onDarBaixa: _darBaixa,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 12, 15, 35),
+            child: SizedBox(
+              width: double.infinity,
+              height: 35,
+              child: Material(
+                color: Cores.azulBotao,
+                borderRadius: BorderRadius.circular(11),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(11),
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Center(child: Text('Voltar', style: textoMono(13, cor: Colors.white))),
+                ),
+              ),
             ),
           ),
         ],

@@ -18,6 +18,7 @@ import 'login_page.dart';
 import 'meu_carro.dart';
 import 'mobile/mobile_app.dart' show MobileApp;
 import 'notificacoes.dart';
+import 'notificacoes_sistema.dart';
 import 'ocupacao_ao_vivo.dart';
 import 'shell.dart';
 import 'tema_controller.dart';
@@ -86,7 +87,11 @@ class _VagaVisionAppState extends State<VagaVisionApp> {
           campus: _campus,
           somenteNaFaculdade: _notif.somenteNaFaculdade,
         );
-    _notif.aoChegar = (n) => mostrarBannerAviso(_mensageiro.currentState, n);
+    NotificacoesSistema.iniciar();
+    _notif.aoChegar = (n) {
+      mostrarBannerAviso(_mensageiro.currentState, n);
+      NotificacoesSistema.mostrar(n);
+    };
     _garagem.addListener(_verificarAlertas);
     _app.addListener(_verificarAlertas);
     _app.addListener(_sincronizarAoVivo);

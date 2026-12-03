@@ -4,9 +4,11 @@ import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_state.dart';
 import '../auth_service.dart';
 import '../banner_aviso.dart';
 import '../notificacoes.dart';
+import '../notificacoes_sistema.dart';
 import '../tema_controller.dart';
 import 'garagem_pagina.dart';
 import 'login_page.dart';
@@ -26,6 +28,8 @@ class MobileApp extends StatefulWidget {
 class _MobileAppState extends State<MobileApp> {
   final _tema = TemaController();
   final _notif = NotificacoesController();
+  // mesma configuração de alertas da versão web (limites simples/médio/severo por bloco)
+  final _app = AppState();
   final _mensageiro = GlobalKey<ScaffoldMessengerState>();
 
   @override
@@ -33,13 +37,19 @@ class _MobileAppState extends State<MobileApp> {
     super.initState();
     _tema.carregar();
     _notif.carregarPreferencias();
-    _notif.aoChegar = (n) => mostrarBannerAviso(_mensageiro.currentState, n);
+    NotificacoesSistema.iniciar();
+    // cada aviso vai para o banner dentro do app e para a central do celular
+    _notif.aoChegar = (n) {
+      mostrarBannerAviso(_mensageiro.currentState, n);
+      NotificacoesSistema.mostrar(n);
+    };
   }
 
   @override
   void dispose() {
     _tema.dispose();
     _notif.dispose();
+    _app.dispose();
     super.dispose();
   }
 
@@ -68,8 +78,8 @@ class _MobileAppState extends State<MobileApp> {
           return child!;
         },
         home: widget.semLogin
-            ? GaragemPagina(tema: _tema, notif: _notif)
-            : PortaoAuth(tema: _tema, notif: _notif),
+            ? GaragemPagina(tema: _tema, notif: _notif, app: _app)
+            : PortaoAuth(tema: _tema, notif: _notif, app: _app),
       ),
     );
   }
@@ -77,10 +87,11 @@ class _MobileAppState extends State<MobileApp> {
 
 /// Decide a tela inicial: login se não houver usuário, garagem 3D se estiver logado.
 class PortaoAuth extends StatefulWidget {
-  const PortaoAuth({super.key, required this.tema, required this.notif});
+  const PortaoAuth({super.key, required this.tema, required this.notif, required this.app});
 
   final TemaController tema;
   final NotificacoesController notif;
+  final AppState app;
 
   @override
   State<PortaoAuth> createState() => _PortaoAuthState();
@@ -98,7 +109,7 @@ class _PortaoAuthState extends State<PortaoAuth> {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         if (snapshot.data != null) {
-          return GaragemPagina(tema: widget.tema, notif: widget.notif, onSair: AuthService.sair);
+          return GaragemPagina(tema: widget.tema, notif: widget.notif, app: widget.app, onSair: AuthService.sair);
         }
         return const LoginPage();
       },

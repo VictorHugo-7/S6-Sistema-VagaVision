@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../auth_service.dart';
+import '../app_state.dart';
 import '../carros_usuario.dart';
 import '../estacionamentos.dart';
 import '../localizacao.dart';
@@ -11,7 +12,6 @@ import '../notificacoes.dart';
 import '../ocupacao_ao_vivo.dart';
 import '../tema_controller.dart';
 import '../widget_inicial.dart';
-import 'alertas_controller.dart';
 import 'alertas_pagina.dart';
 import 'avisos_pagina.dart';
 import '../garagem_controller.dart';
@@ -22,10 +22,13 @@ import 'quadro_tela.dart';
 
 /// Tela "Mapa" (garagem 3D), exibida depois do login.
 class GaragemPagina extends StatefulWidget {
-  const GaragemPagina({super.key, required this.tema, required this.notif, this.onSair});
+  const GaragemPagina({super.key, required this.tema, required this.notif, required this.app, this.onSair});
 
   final TemaController tema;
   final NotificacoesController notif;
+
+  /// Configuração de alertas por bloco, a mesma da versão web.
+  final AppState app;
   final VoidCallback? onSair;
 
   @override
@@ -34,7 +37,6 @@ class GaragemPagina extends StatefulWidget {
 
 class _GaragemPaginaState extends State<GaragemPagina> {
   final _controller = GaragemController();
-  final _alertas = AlertasController();
   final _vagas = RastreadorVagas();
   final _meuCarro = MeuCarro();
   // carros personalizados dos usuários, desenhados nas vagas como no site
@@ -46,7 +48,7 @@ class _GaragemPaginaState extends State<GaragemPagina> {
   late final _aoVivo = OcupacaoAoVivo(_controller.aplicarLeitura);
   final _campus = LocalizacaoCampus();
   Timer? _amostragem;
-  late int _livresAntes = _controller.stats.livres;
+  NivelAlerta? _nivelAnterior;
 
   @override
   void initState() {
@@ -77,23 +79,35 @@ class _GaragemPaginaState extends State<GaragemPagina> {
     WidgetInicial.atualizar(livres: stats.livres, total: stats.total);
   }
 
-  /// Avisa cada vaga desocupada (se a chave dos Avisos estiver ligada) e, com algum alerta
-  /// ligado, avisa também quando o pátio lota.
+  /// Avisa cada vaga desocupada e dispara os alertas pelos limites do bloco.
+  /// Mesma regra da versão web (ver `_verificarAlertas` em lib/main.dart).
   void _verificarAvisos() {
     _amostrar();
-    final ativos = _alertas.itens.where((i) => i.ativo);
-    final bloco = ativos.isEmpty ? 'Bloco U' : ativos.first.nome;
+    final bloco = widget.app.blocoPrincipal;
     final vs = _controller.vagas;
     widget.notif.vagasDesocupadas(
       bloco,
       _vagas.desocupadas([for (final v in vs) v.code], [for (final v in vs) v.ocupada]),
     );
     final livres = _controller.stats.livres;
-    final antes = _livresAntes;
-    _livresAntes = livres;
-    if (livres == antes || ativos.isEmpty) return;
-    if (livres == 0) {
-      widget.notif.adicionar('$bloco lotado', 'Sem vagas livres no pátio.', tipo: TipoNotificacao.critico);
+    final nivel = widget.app.nivelAtual(bloco, livres);
+    if (nivel == _nivelAnterior) return;
+    final antes = _nivelAnterior;
+    _nivelAnterior = nivel;
+    final qtd = livres == 1 ? '1 vaga livre' : '$livres vagas livres';
+    if (nivel != null) {
+      final rotulo = switch (nivel) {
+        NivelAlerta.simples => 'simples',
+        NivelAlerta.medio => 'médio',
+        NivelAlerta.severo => 'severo',
+      };
+      widget.notif.adicionar(
+        'Alerta $rotulo',
+        '$bloco: $qtd.',
+        tipo: nivel == NivelAlerta.severo ? TipoNotificacao.critico : TipoNotificacao.aviso,
+      );
+    } else if (antes != null) {
+      widget.notif.adicionar('Vagas normalizadas', '$bloco voltou ao normal: $qtd.');
     }
   }
 
@@ -108,13 +122,12 @@ class _GaragemPaginaState extends State<GaragemPagina> {
     _meuCarro.dispose();
     _campus.dispose();
     _controller.dispose();
-    _alertas.dispose();
     super.dispose();
   }
 
   void _abrirAlertas() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => AlertasPagina(controller: _alertas)),
+      MaterialPageRoute<void>(builder: (_) => AlertasPagina(app: widget.app)),
     );
   }
 
