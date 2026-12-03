@@ -6,7 +6,12 @@ class ConfigAlerta {
   bool ativo = true;
 
   /// Quantidade de vagas livres a partir da qual o alerta dispara.
-  int? simples, medio, severo;
+  ///
+  /// Começam preenchidos para o app avisar desde a primeira abertura: sem limite
+  /// nenhum, `nivelAtual` devolve sempre `null` e nenhum alerta chega até alguém
+  /// digitar os números à mão. Os valores são para o pátio de 12 vagas e podem ser
+  /// trocados na tela "Alertas".
+  int? simples = 5, medio = 3, severo = 1;
 
   int? limite(NivelAlerta n) => switch (n) {
         NivelAlerta.simples => simples,

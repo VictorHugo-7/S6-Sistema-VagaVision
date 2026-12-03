@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:garagem_central/mobile/alertas_controller.dart';
+import 'package:garagem_central/app_state.dart';
 import 'package:garagem_central/garagem_controller.dart';
 
 void main() {
@@ -13,14 +13,21 @@ void main() {
     expect(c.stats.ocupadas, 0);
   });
 
-  test('alertas: só o primeiro bloco começa ativo e o interruptor alterna', () {
-    final a = AlertasController();
-    expect(a.itens.length, 11);
-    expect(a.itens.first.ativo, isTrue);
-    expect(a.itens.where((i) => i.ativo).length, 1);
-    a.alternarAlerta(1);
-    expect(a.itens[1].ativo, isTrue);
-    a.alternarAlerta(1);
-    expect(a.itens[1].ativo, isFalse);
+  test('alertas do celular usam a mesma configuração da web', () {
+    // a tela do celular lê e grava no AppState, igual à web: um bloco real,
+    // limites por nível e o interruptor de ligar/desligar
+    final app = AppState();
+    expect(app.blocos.keys, ['Bloco U']);
+    expect(app.blocos['Bloco U']!.ativo, isTrue);
+
+    app.salvarLimite('Bloco U', NivelAlerta.simples, 5);
+    app.salvarLimite('Bloco U', NivelAlerta.severo, 1);
+    expect(app.nivelAtual('Bloco U', 8), isNull);
+    expect(app.nivelAtual('Bloco U', 4), NivelAlerta.simples);
+    expect(app.nivelAtual('Bloco U', 1), NivelAlerta.severo);
+
+    app.alternarAlerta('Bloco U');
+    expect(app.blocos['Bloco U']!.ativo, isFalse);
+    expect(app.nivelAtual('Bloco U', 1), isNull, reason: 'desligado não dispara');
   });
 }

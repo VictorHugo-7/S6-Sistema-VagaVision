@@ -4,6 +4,8 @@
     <!-- Localização: os avisos de vaga só chegam a quem está na faculdade -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- Android 13+: mostrar os alertas na central de notificações do celular -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="VagaVision"
         android:name="${applicationName}"

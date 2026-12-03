@@ -15,6 +15,9 @@ class Cores {
   static const cinza = Color(0xFFB7B7B7); // interruptores desligados
   static const divisor = Color(0xFFD9D9D9); // linhas entre as vagas
   static const ativo = Color(0xFF287A18); // interruptor ligado (verde escuro)
+  // níveis de alerta, os mesmos valores da versão web (lib/theme.dart)
+  static const alertaSimples = Color(0xFFF3C33C); // amarelo
+  static const alertaMedio = Color(0xFFF08A24); // laranja
 }
 
 /// Cores que mudam entre o modo claro e o escuro (use `context.paleta`).
